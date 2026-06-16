@@ -55,7 +55,10 @@ def write_text(path: Path, content: str, overwrite: bool = False) -> None:
 
 def run_process(command: list[str], *, cwd: Path | None = None, env: dict[str, str] | None = None, check: bool = True) -> subprocess.CompletedProcess[str]:
     info("$ " + " ".join(command))
-    return subprocess.run(command, cwd=cwd, env=env, text=True, stdout=sys.stdout, stderr=sys.stderr, check=check)
+    try:
+        return subprocess.run(command, cwd=cwd, env=env, text=True, stdout=sys.stdout, stderr=sys.stderr, check=check)
+    except subprocess.CalledProcessError as exc:
+        raise ArazzoExecError(f"Command failed with exit code {exc.returncode}: {' '.join(command)}") from exc
 
 
 def command_exists(name: str) -> bool:

@@ -17,12 +17,12 @@ ROOT = Path(__file__).resolve().parents[4]
 
 
 def _skills_source_dir() -> Path:
-    package_skills = Path(__file__).resolve().parent / "_bundled_skills"
-    if package_skills.exists():
-        return package_skills
     repo_skills = ROOT / "skills"
     if repo_skills.exists():
         return repo_skills
+    package_skills = Path(__file__).resolve().parent / "_bundled_skills"
+    if package_skills.exists():
+        return package_skills
     raise DevSpecError("Cannot find devspec skills directory")
 
 

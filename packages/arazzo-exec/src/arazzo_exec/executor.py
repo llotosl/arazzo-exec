@@ -258,7 +258,10 @@ def _execute_http_step(step: dict[str, Any], ctx: ExecutionContext, sources: dic
     url = base_url.rstrip("/") + path
     info(f"HTTP {method} {url}")
     with httpx.Client(timeout=30) as client:
-        response = client.request(method, url, headers=headers, params=query, json=body)
+        try:
+            response = client.request(method, url, headers=headers, params=query, json=body)
+        except httpx.HTTPError as exc:
+            raise ArazzoExecError(f"HTTP step failed for {method} {url}: {exc}") from exc
     try:
         response_body: Any = response.json()
     except Exception:
