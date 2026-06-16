@@ -69,7 +69,7 @@ def redocly_command() -> list[str]:
     if shutil.which("redocly"):
         return ["redocly"]
     if shutil.which("npx"):
-        version = os.environ.get("AE_REDOCLY_VERSION") or os.environ.get("DEV_SPEC_REDOCLY_VERSION", "latest")
+        version = os.environ.get("AE_REDOCLY_VERSION", "latest")
         return ["npx", "--yes", f"@redocly/cli@{version}"]
     raise ArazzoExecError("Redocly CLI is required. Install node/npm or redocly, or run with npx available.")
 

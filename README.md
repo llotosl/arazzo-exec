@@ -178,7 +178,7 @@ uvx devspec run /path/to/repo/.feature-checks/inv-417-retry-invoice-charge --inp
 
 ## Redocly and Schemathesis
 
-Validation uses a global `redocly` command when available. Otherwise it falls back to `npx --yes @redocly/cli@${DEV_SPEC_REDOCLY_VERSION:-latest}`.
+Validation uses a global `redocly` command when available. Otherwise it falls back to `npx --yes @redocly/cli@${AE_REDOCLY_VERSION:-latest}`.
 
 Current Redocly versions may validate OpenAPI and AsyncAPI successfully while not yet recognizing Arazzo 1.1 with native AsyncAPI. In that case `arazzo-exec` falls back to its own Arazzo 1.1 structural validation and reports the fallback explicitly.
 
