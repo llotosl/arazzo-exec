@@ -6,11 +6,24 @@ import shutil
 import sys
 from pathlib import Path
 
-from .feature_pack import create_feature_pack
-from .utils import DevSpecError, command_exists, info, redocly_command, run_process
-from .validator import run_schemathesis, validate_feature
+from arazzo_exec.executor import run_arazzo
+from arazzo_exec.utils import ArazzoExecError, info, redocly_command
+from arazzo_exec.validator import run_schemathesis, validate_feature
 
-ROOT = Path(__file__).resolve().parents[1]
+from .feature_pack import create_feature_pack
+from .utils import DevSpecError
+
+ROOT = Path(__file__).resolve().parents[4]
+
+
+def _skills_source_dir() -> Path:
+    package_skills = Path(__file__).resolve().parent / "skills"
+    if package_skills.exists():
+        return package_skills
+    repo_skills = ROOT / "skills"
+    if repo_skills.exists():
+        return repo_skills
+    raise DevSpecError("Cannot find devspec skills directory")
 
 
 def _copy_skill(content: str, target: Path, name: str, overwrite: bool) -> None:
@@ -32,9 +45,7 @@ def _copy_skill(content: str, target: Path, name: str, overwrite: bool) -> None:
 
 
 def install_skills(repo_root: Path, agent: str, short_install_command: bool, overwrite: bool, run_command: str) -> None:
-    skills_src = Path(__file__).resolve().parent / "skills"
-    if not skills_src.exists():
-        skills_src = ROOT / "skills"
+    skills_src = _skills_source_dir()
     if agent in {"claude", "both"}:
         root = repo_root / ".claude" / "skills"
         root.mkdir(parents=True, exist_ok=True)
@@ -122,7 +133,6 @@ def command_run(args: argparse.Namespace) -> None:
         validate_feature(feature_dir)
     if not args.skip_schemathesis:
         run_schemathesis(feature_dir, base_url=args.base_url, max_examples=args.max_examples, seed=args.seed)
-    from .executor import run_arazzo
     run_arazzo(Path(args.feature_dir_or_file), workflow_id=args.workflow, input_path=Path(args.input) if args.input else None, base_url=args.base_url)
 
 
@@ -143,6 +153,7 @@ def command_doctor(args: argparse.Namespace) -> None:
         info("Redocly command: " + " ".join(redocly_command()))
     except Exception as exc:
         info(f"Redocly command: unavailable ({exc})")
+    info("devspec uses arazzo-exec for validate, schemathesis, and run commands.")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -204,7 +215,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     try:
         args.func(args)
-    except DevSpecError as exc:
+    except (DevSpecError, ArazzoExecError) as exc:
         print(f"devspec: error: {exc}", file=sys.stderr)
         raise SystemExit(2) from exc
 
