@@ -161,7 +161,7 @@ def _eval_criteria(criteria: list[dict[str, Any]], ctx: ExecutionContext) -> Non
         condition = str(criterion.get("condition", "")).strip()
         ctype = criterion.get("type")
 
-        # Preferred dev-spec style for extension steps:
+        # Preferred x-ae style for extension steps:
         #   actual: $temporal.result.status
         #   equals: charged
         if "actual" in criterion:
@@ -288,7 +288,7 @@ def _execute_asyncapi_receive(step: dict[str, Any], ctx: ExecutionContext, sourc
     source_name, operation_name = _resolve_source_operation(step["operationId"])
     topic = _asyncapi_topic(sources, source_name, operation_name)
     runtime = ctx.runtime.get("redpanda", {}) if isinstance(ctx.runtime.get("redpanda"), dict) else {}
-    bootstrap = os.environ.get(runtime.get("bootstrapServersEnv", "DEV_SPEC_REDPANDA_BOOTSTRAP_SERVERS"), runtime.get("defaultBootstrapServers", "localhost:19092"))
+    bootstrap = os.environ.get(runtime.get("bootstrapServersEnv", "AE_REDPANDA_BOOTSTRAP_SERVERS"), runtime.get("defaultBootstrapServers", "localhost:19092"))
     group_id = runtime.get("consumerGroup", "devspec")
     timeout_seconds = float(step.get("timeout", 10000)) / 1000.0
     expected_correlation = ctx.resolve(step.get("correlationId")) if step.get("correlationId") else None
@@ -327,7 +327,7 @@ async def _run_temporal_async(spec: dict[str, Any], ctx: ExecutionContext) -> An
         if "args" in spec:
             args = ctx.resolve(spec.get("args", []))
             if not isinstance(args, list):
-                raise ArazzoExecError("x-devspec-temporal.args must be a list")
+                raise ArazzoExecError("x-ae-temporal.args must be a list")
             coro = env.run(activity, *args)
         else:
             input_value = ctx.resolve(spec.get("input", {}))
@@ -342,39 +342,39 @@ async def _run_temporal_async(spec: dict[str, Any], ctx: ExecutionContext) -> An
         if "args" in spec:
             args = ctx.resolve(spec.get("args", []))
             if not isinstance(args, list):
-                raise ArazzoExecError("x-devspec-temporal.args must be a list")
+                raise ArazzoExecError("x-ae-temporal.args must be a list")
         else:
             args = [ctx.resolve(spec.get("input", {}))]
         async with await WorkflowEnvironment.start_time_skipping() as env:
             async with Worker(env.client, task_queue=task_queue, workflows=[workflow], activities=activities):
                 coro = env.client.execute_workflow(workflow.run, *args, id=workflow_id, task_queue=task_queue)
                 return await asyncio.wait_for(coro, timeout=timeout_seconds)
-    raise ArazzoExecError(f"Unsupported x-devspec-temporal action: {action}")
+    raise ArazzoExecError(f"Unsupported x-ae-temporal action: {action}")
 
 
 def _execute_temporal_step(step: dict[str, Any], ctx: ExecutionContext) -> dict[str, Any]:
-    result = asyncio.run(_run_temporal_async(step["x-devspec-temporal"], ctx))
+    result = asyncio.run(_run_temporal_async(step["x-ae-temporal"], ctx))
     if hasattr(result, "model_dump"):
         result = result.model_dump()
     elif not isinstance(result, (dict, list, str, int, float, bool, type(None))):
         result = getattr(result, "__dict__", result)
     ctx.current = {"temporal": {"result": result}}
-    _eval_criteria(step.get("x-devspec-successCriteria", []), ctx)
-    return _collect_outputs(step.get("x-devspec-outputs", {}), ctx)
+    _eval_criteria(step.get("x-ae-successCriteria", []), ctx)
+    return _collect_outputs(step.get("x-ae-outputs", {}), ctx)
 
 
 def _execute_db_step(step: dict[str, Any], ctx: ExecutionContext) -> dict[str, Any]:
     from urllib.parse import urlparse
 
-    spec = step["x-devspec-db"]
+    spec = step["x-ae-db"]
     runtime_database = ctx.runtime.get("database", {}) if isinstance(ctx.runtime.get("database"), dict) else {}
-    dsn_env = str(spec.get("dsnEnv") or runtime_database.get("dsnEnv") or "DEV_SPEC_DATABASE_URL")
+    dsn_env = str(spec.get("dsnEnv") or runtime_database.get("dsnEnv") or "AE_DATABASE_URL")
     dsn = os.environ.get(dsn_env) or spec.get("dsn") or runtime_database.get("dsn")
     if not dsn:
-        raise ArazzoExecError(f"DB step requires {dsn_env} environment variable or x-devspec-db.dsn")
+        raise ArazzoExecError(f"DB step requires {dsn_env} environment variable or x-ae-db.dsn")
     dsn = str(dsn)
     sql = str(spec["sql"])
-    params = ctx.resolve(step.get("x-devspec-parameters", {}))
+    params = ctx.resolve(step.get("x-ae-parameters", {}))
     ordered: list[Any] = []
     sql_exec = re.sub(r":([a-zA-Z_][a-zA-Z0-9_]*)", lambda m: ordered.append(params[m.group(1)]) or "%s", sql)
     # Lightweight implementation: prefer psycopg for Postgres DSNs and pymysql for MySQL DSNs.
@@ -408,22 +408,22 @@ def _execute_db_step(step: dict[str, Any], ctx: ExecutionContext) -> dict[str, A
         raise ArazzoExecError(f"Unsupported database DSN: {dsn}")
     row_dict = dict(zip(columns, row)) if row is not None else None
     ctx.current = {"db": {"row": row_dict}}
-    _eval_criteria(step.get("x-devspec-successCriteria", []), ctx)
-    return _collect_outputs(step.get("x-devspec-outputs", {}), ctx)
+    _eval_criteria(step.get("x-ae-successCriteria", []), ctx)
+    return _collect_outputs(step.get("x-ae-outputs", {}), ctx)
 
 
 def _execute_job_step(step: dict[str, Any], ctx: ExecutionContext, feature_dir: Path) -> dict[str, Any]:
-    spec = step["x-devspec-job"]
+    spec = step["x-ae-job"]
     command = [str(item) for item in ctx.resolve(spec.get("command", []))]
     if not command:
-        raise ArazzoExecError("x-devspec-job.command is required")
+        raise ArazzoExecError("x-ae-job.command is required")
     env = os.environ.copy()
     env.update({str(k): str(v) for k, v in ctx.resolve(spec.get("env", {})).items()})
     timeout = float(spec.get("timeoutMs", 60000)) / 1000.0
     info("JOB " + " ".join(command))
     completed = subprocess.run(command, cwd=feature_dir.parents[1], env=env, timeout=timeout, text=True)
     ctx.current = {"job": {"exitCode": completed.returncode}}
-    _eval_criteria(step.get("x-devspec-successCriteria", []), ctx)
+    _eval_criteria(step.get("x-ae-successCriteria", []), ctx)
     return {}
 
 
@@ -436,7 +436,7 @@ def run_arazzo(feature_dir_or_file: Path, *, workflow_id: str | None = None, inp
         feature_dir = arazzo_path.parents[1]
     document = load_yaml(arazzo_path)
     inputs = _load_input(input_path)
-    runtime = document.get("x-devspec-runtime", {}) if isinstance(document.get("x-devspec-runtime"), dict) else {}
+    runtime = document.get("x-ae-runtime", {}) if isinstance(document.get("x-ae-runtime"), dict) else {}
     if base_url:
         runtime["baseUrl"] = base_url
     sources = _load_sources(arazzo_path, document)
@@ -451,7 +451,7 @@ def run_arazzo(feature_dir_or_file: Path, *, workflow_id: str | None = None, inp
     if workflow is None:
         raise ArazzoExecError(f"Workflow not found: {workflow_id}")
     ctx = ExecutionContext(inputs=inputs, runtime=runtime, feature_dir=feature_dir)
-    default_base_url = str(runtime.get("baseUrl") or os.environ.get("DEV_SPEC_BASE_URL") or "")
+    default_base_url = str(runtime.get("baseUrl") or os.environ.get("AE_BASE_URL") or "")
     if not default_base_url:
         raise ArazzoExecError("base-url is required for HTTP steps")
     for step in workflow.get("steps", []):
@@ -461,11 +461,11 @@ def run_arazzo(feature_dir_or_file: Path, *, workflow_id: str | None = None, inp
             outputs = _execute_asyncapi_receive(step, ctx, sources)
         elif "operationId" in step:
             outputs = _execute_http_step(step, ctx, sources, default_base_url)
-        elif "x-devspec-temporal" in step:
+        elif "x-ae-temporal" in step:
             outputs = _execute_temporal_step(step, ctx)
-        elif "x-devspec-db" in step:
+        elif "x-ae-db" in step:
             outputs = _execute_db_step(step, ctx)
-        elif "x-devspec-job" in step:
+        elif "x-ae-job" in step:
             outputs = _execute_job_step(step, ctx, feature_dir)
         else:
             raise ArazzoExecError(f"Unsupported step: {step_id}")

@@ -79,9 +79,9 @@ def _internal_arazzo_11_validation(path: Path) -> None:
                 raise ArazzoExecError(f"Workflow {workflow_id} has duplicate stepId: {step_id}")
             step_ids.add(step_id)
             has_standard = any(key in step for key in ["operationId", "operationPath", "channelPath", "workflowId"])
-            has_extension = any(key in step for key in ["x-devspec-temporal", "x-devspec-db", "x-devspec-job"])
+            has_extension = any(key in step for key in ["x-ae-temporal", "x-ae-db", "x-ae-job"])
             if not has_standard and not has_extension:
-                raise ArazzoExecError(f"Step {step_id} must be a standard Arazzo step or a dev-spec extension step")
+                raise ArazzoExecError(f"Step {step_id} must be a standard Arazzo step or an x-ae extension step")
             for dep in step.get("dependsOn", []) or []:
                 if isinstance(dep, str) and dep not in step_ids:
                     # Forward references across workflows can be valid Arazzo, but for local arazzo-exec profile we keep intra-workflow dependencies simple.
@@ -114,19 +114,19 @@ def run_schemathesis(feature_dir: Path, *, base_url: str | None = None, max_exam
     openapi = feature_dir / "contracts" / "openapi.feature.yaml"
     arazzo = find_feature_arazzo(feature_dir)
     config = yaml.safe_load(arazzo.read_text(encoding="utf-8")) or {}
-    devspec = config.get("x-devspec-schemathesis", {}) if isinstance(config, dict) else {}
-    if not isinstance(devspec, dict):
-        devspec = {}
-    if devspec.get("enabled", True) is False:
-        info("Schemathesis is disabled by x-devspec-schemathesis.enabled=false")
+    schemathesis_config = config.get("x-ae-schemathesis", {}) if isinstance(config, dict) else {}
+    if not isinstance(schemathesis_config, dict):
+        schemathesis_config = {}
+    if schemathesis_config.get("enabled", True) is False:
+        info("Schemathesis is disabled by x-ae-schemathesis.enabled=false")
         return
-    runtime = config.get("x-devspec-runtime", {}) if isinstance(config, dict) else {}
+    runtime = config.get("x-ae-runtime", {}) if isinstance(config, dict) else {}
     if not isinstance(runtime, dict):
         runtime = {}
-    url = base_url or runtime.get("baseUrl") or os.environ.get("DEV_SPEC_BASE_URL")
+    url = base_url or runtime.get("baseUrl") or os.environ.get("AE_BASE_URL")
     if not url:
         raise ArazzoExecError("base-url is required for Schemathesis")
-    examples = max_examples or int(devspec.get("maxExamples") or 20)
-    selected_seed = seed if seed is not None else int(devspec.get("seed") or 1)
+    examples = max_examples or int(schemathesis_config.get("maxExamples") or 20)
+    selected_seed = seed if seed is not None else int(schemathesis_config.get("seed") or 1)
     command = ["schemathesis", "run", str(openapi), "--url", str(url), "--max-examples", str(examples), "--seed", str(selected_seed)]
     run_process(command, cwd=feature_dir)
