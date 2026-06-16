@@ -1,44 +1,129 @@
-# dev-spec
+# devspec and arazzo-exec
 
-Arazzo-first local executable feature specifications for AI-assisted Python backend development.
+Local executable feature specifications for backend development.
 
-This toolkit is intentionally local-first. It creates `.feature-checks/<feature>/` packs that are not wired into CI by default.
+This repository is split into two Python packages:
 
-## Final stack
+- `arazzo-exec`: a standalone Arazzo execution library, SDK, and CLI.
+- `devspec`: a Spec Driven Development layer for local feature packs and AI-agent workflows, built on top of `arazzo-exec`.
 
-- Arazzo 1.1 as the executable workflow source of truth.
-- OpenAPI feature slices for changed REST functionality.
-- AsyncAPI feature slices for Redpanda/Kafka-compatible events.
-- Redocly CLI for validating OpenAPI, AsyncAPI, and Arazzo.
-- Schemathesis for OpenAPI generative smoke checks.
-- Python CLI executor for local workflow execution.
-- Redpanda for lightweight local Kafka-compatible runtime.
-- Testcontainers as optional local infrastructure helper layer.
-- Temporal Python SDK testing primitives through `x-devspec-temporal` extensions.
-- DB and periodic job verification through `x-devspec-db` and `x-devspec-job` extensions.
+The project is intentionally local-first. It creates reproducible `.feature-checks/<feature>/` packs that are not wired into CI by default.
 
 Hurl is intentionally not used in this profile.
 
-## Run with uvx from a local checkout
+## Packages
 
-```bash
-uvx --from ./dev-spec devspec doctor
+### `arazzo-exec`
+
+`arazzo-exec` is independent from devspec and AI-agent harnesses. It executes Arazzo workflows and supports local verification extensions.
+
+Package identity:
+
+- Distribution: `arazzo-exec`
+- Import package: `arazzo_exec`
+- CLI: `arazzo-exec`
+
+Core responsibilities:
+
+- Load and run Arazzo workflows.
+- Execute standard HTTP/OpenAPI workflow steps.
+- Validate OpenAPI, AsyncAPI, and Arazzo documents with Redocly where supported.
+- Fall back to built-in Arazzo 1.1 structural validation when Redocly cannot validate the Arazzo document.
+- Run Schemathesis as an optional OpenAPI smoke layer.
+- Provide optional local verification extensions for Temporal, DB probes, jobs, Redpanda/Kafka-compatible events, and containers.
+
+Extension keys use the `x-ae-*` namespace:
+
+- `x-ae-temporal`
+- `x-ae-db`
+- `x-ae-job`
+- `x-ae-runtime`
+- `x-ae-successCriteria`
+- `x-ae-outputs`
+
+### `devspec`
+
+`devspec` is the SDD package. It owns the agent-facing workflow, generated feature-pack structure, skills, and local conventions.
+
+Package identity:
+
+- Distribution: `devspec`
+- Import package: `devspec`
+- CLI: `devspec`
+
+Core responsibilities:
+
+- Create `.feature-checks/<feature>/` packs.
+- Install Claude/Codex skills into a target repository.
+- Generate Arazzo/OpenAPI/AsyncAPI feature slices.
+- Keep checks local unless explicitly promoted.
+- Run the devspec verification policy: `validate -> schemathesis -> run`.
+
+`devspec` depends on `arazzo-exec[all]` so the agent-facing CLI has the runtime capabilities needed by generated feature packs.
+
+## Feature Pack Source of Truth
+
+A generated feature pack uses:
+
+```text
+.feature-checks/<feature-slug>/
+  README.md
+  redocly.yaml
+  contracts/
+    openapi.feature.yaml
+    asyncapi.feature.yaml
+  workflows/
+    feature.arazzo.yaml
+  inputs/
+    happy-path.yaml
+  infra/
+    redpanda.compose.yaml
+  probes/
+    db/
+      assert_charge_attempt_created.sql
+  support/
+    devspec_hooks.py
+  reports/
+    .gitignore
 ```
 
-## Install skills into a repository
+Primary source-of-truth files:
+
+- `contracts/openapi.feature.yaml`
+- `contracts/asyncapi.feature.yaml`
+- `workflows/feature.arazzo.yaml`
+- `inputs/*.yaml`
+
+`plan.yaml` is not required and is not the primary source of truth. The Arazzo workflow is the executable plan.
+
+## Local Workspace Usage
+
+Run devspec from the repository root:
 
 ```bash
-uvx --from ./dev-spec devspec install \
+uv run devspec doctor
+```
+
+Run standalone Arazzo tooling from the repository root:
+
+```bash
+uv run arazzo-exec doctor
+```
+
+Install skills into a repository:
+
+```bash
+uv run devspec install \
   --repo-root /path/to/repo \
   --agent both \
   --short-install-command \
-  --run-command "uvx --from /absolute/path/to/dev-spec devspec"
+  --run-command "uv run devspec"
 ```
 
-## Create a feature pack
+Create a feature pack:
 
 ```bash
-uvx --from ./dev-spec devspec init \
+uv run devspec init \
   --repo-root /path/to/repo \
   --feature-id INV-417 \
   --title "Retry invoice charge" \
@@ -51,60 +136,90 @@ uvx --from ./dev-spec devspec init \
   --base-url http://127.0.0.1:8000
 ```
 
-## Validate contracts
+Validate contracts:
 
 ```bash
-uvx --from ./dev-spec devspec validate /path/to/repo/.feature-checks/inv-417-retry-invoice-charge
+uv run devspec validate /path/to/repo/.feature-checks/inv-417-retry-invoice-charge
 ```
 
-## Run full local workflow
+Run the full devspec policy:
 
 ```bash
-uvx --from ./dev-spec devspec run \
+uv run devspec run \
   /path/to/repo/.feature-checks/inv-417-retry-invoice-charge \
   --input /path/to/repo/.feature-checks/inv-417-retry-invoice-charge/inputs/happy-path.yaml \
   --base-url http://127.0.0.1:8000
 ```
 
-## Redocly
+Run the Arazzo workflow directly without the devspec policy pipeline:
 
-The validator uses a global `redocly` command when available; otherwise it falls back to `npx --yes @redocly/cli@${DEV_SPEC_REDOCLY_VERSION:-latest}`. Current Redocly versions may validate OpenAPI and AsyncAPI successfully while not yet recognizing Arazzo 1.1 with native AsyncAPI; in that case dev-spec falls back to its own Arazzo 1.1 structural validation and reports the fallback explicitly.
+```bash
+uv run arazzo-exec run \
+  /path/to/repo/.feature-checks/inv-417-retry-invoice-charge \
+  --input /path/to/repo/.feature-checks/inv-417-retry-invoice-charge/inputs/happy-path.yaml \
+  --base-url http://127.0.0.1:8000
+```
 
-## Notes
+## uvx Usage
+
+After the packages are installed from a resolvable package source, use `uvx`:
+
+```bash
+uvx devspec doctor
+uvx arazzo-exec doctor
+```
+
+For feature-pack commands:
+
+```bash
+uvx devspec init --repo-root /path/to/repo --feature-id INV-417 --title "Retry invoice charge" --service billing-api
+uvx devspec run /path/to/repo/.feature-checks/inv-417-retry-invoice-charge --input /path/to/repo/.feature-checks/inv-417-retry-invoice-charge/inputs/happy-path.yaml --base-url http://127.0.0.1:8000
+```
+
+## Redocly and Schemathesis
+
+Validation uses a global `redocly` command when available. Otherwise it falls back to `npx --yes @redocly/cli@${DEV_SPEC_REDOCLY_VERSION:-latest}`.
+
+Current Redocly versions may validate OpenAPI and AsyncAPI successfully while not yet recognizing Arazzo 1.1 with native AsyncAPI. In that case `arazzo-exec` falls back to its own Arazzo 1.1 structural validation and reports the fallback explicitly.
+
+Schemathesis is available through `arazzo-exec`, but the rule that it must run before the full workflow belongs to `devspec`.
+
+## Runtime Notes
 
 - Redpanda is used as a lightweight local Kafka-compatible runtime; AsyncAPI still uses `protocol: kafka`.
-- Temporal, DB, jobs, and Testcontainers are represented as `x-devspec-*` Arazzo extensions.
-- Generic Arazzo tools can still read the standard Arazzo/OpenAPI/AsyncAPI parts; the custom executor is required for `x-devspec-*` steps.
+- Temporal, DB, jobs, Redpanda, and Testcontainers are represented through `x-ae-*` Arazzo extensions.
+- Generic Arazzo tools can still read the standard Arazzo/OpenAPI/AsyncAPI parts.
+- The `arazzo-exec` SDK/CLI is required for `x-ae-*` extension steps.
 
-## Temporal result assertions
+## Temporal Result Assertions
 
-Every `x-devspec-temporal` step stores its returned value in `$temporal.result`.
+Every `x-ae-temporal` step stores its returned value in `$temporal.result`.
 Prefer returning JSON-serializable dictionaries or Pydantic models from Temporal workflows/activities.
 Pydantic models are converted with `model_dump()`.
 
 Recommended assertion style:
 
 ```yaml
-x-devspec-successCriteria:
+x-ae-successCriteria:
   - actual: $temporal.result.status
     equals: charged
   - actual: $temporal.result.providerReference
     matches: '^cap_[0-9]+$'
-x-devspec-outputs:
+x-ae-outputs:
   providerReference: $temporal.result.providerReference
 ```
 
 JSON Pointer is also supported:
 
 ```yaml
-x-devspec-outputs:
+x-ae-outputs:
   providerReference: $temporal.result#/providerReference
 ```
 
 Workflow steps may register real activities:
 
 ```yaml
-x-devspec-temporal:
+x-ae-temporal:
   action: runWorkflow
   workflow: your_project.billing.workflows:ChargeInvoiceWorkflow
   activities:
@@ -117,22 +232,22 @@ x-devspec-temporal:
     attemptId: $steps.retryCharge.outputs.attemptId
 ```
 
-## DB probe address
+## DB Probe Address
 
-DB probes use a DSN. By default the executor reads it from `DEV_SPEC_DATABASE_URL`.
+DB probes use a DSN. By default the executor reads it from `AE_DATABASE_URL`.
 The env var name is configured in `workflows/feature.arazzo.yaml`:
 
 ```yaml
-x-devspec-runtime:
+x-ae-runtime:
   database:
     kind: postgres
-    dsnEnv: DEV_SPEC_DATABASE_URL
+    dsnEnv: AE_DATABASE_URL
 ```
 
 You can override it for a single DB step:
 
 ```yaml
-x-devspec-db:
+x-ae-db:
   action: queryOne
   dsnEnv: BILLING_DATABASE_URL
   sql: |
@@ -144,7 +259,7 @@ x-devspec-db:
 Supported DSN forms:
 
 ```bash
-export DEV_SPEC_DATABASE_URL='postgresql://user:password@localhost:5432/billing'
-export DEV_SPEC_DATABASE_URL='mysql://user:password@localhost:3306/billing'
-export DEV_SPEC_DATABASE_URL='mysql+pymysql://user:password@localhost:3306/billing'
+export AE_DATABASE_URL='postgresql://user:password@localhost:5432/billing'
+export AE_DATABASE_URL='mysql://user:password@localhost:3306/billing'
+export AE_DATABASE_URL='mysql+pymysql://user:password@localhost:3306/billing'
 ```
