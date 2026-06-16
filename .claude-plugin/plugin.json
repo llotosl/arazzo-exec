@@ -1,0 +1,12 @@
+{
+  "name": "dev-spec",
+  "version": "0.2.0",
+  "description": "Arazzo-first local executable feature specs for AI-assisted Python backend development",
+  "skills": [
+    {"name": "install", "path": "skills/install/SKILL.md"},
+    {"name": "brainstorm", "path": "skills/brainstorm/SKILL.md"},
+    {"name": "plan", "path": "skills/plan/SKILL.md"},
+    {"name": "verify", "path": "skills/verify/SKILL.md"},
+    {"name": "codegen", "path": "skills/codegen/SKILL.md"}
+  ]
+}
