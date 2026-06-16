@@ -30,10 +30,31 @@ def _run_redocly_lint(path: Path, feature_dir: Path, config: Path | None, *, all
     raise ArazzoExecError(f"Redocly lint failed for {path}")
 
 
-def _internal_arazzo_11_validation(path: Path) -> None:
+def _reject_deprecated_extensions(data: Any, *, path: str = "$") -> None:
+    if isinstance(data, dict):
+        for key, value in data.items():
+            if isinstance(key, str) and (key == "x-devspec" or key.startswith("x-devspec-")):
+                raise ArazzoExecError(f"Deprecated devspec extension is not supported at {path}.{key}")
+            _reject_deprecated_extensions(value, path=f"{path}.{key}")
+    elif isinstance(data, list):
+        for index, value in enumerate(data):
+            _reject_deprecated_extensions(value, path=f"{path}[{index}]")
+
+
+def _load_arazzo(path: Path) -> dict[str, Any]:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ArazzoExecError("Arazzo document must be a YAML object")
+    _reject_deprecated_extensions(data)
+    return data
+
+
+def _is_arazzo_file(path: Path) -> bool:
+    return ".arazzo." in path.name
+
+
+def _internal_arazzo_11_validation(path: Path) -> None:
+    data = _load_arazzo(path)
     version = str(data.get("arazzo", ""))
     if version not in {"1.1.0", "1.0.1"}:
         raise ArazzoExecError(f"Unsupported Arazzo version for arazzo-exec profile: {version}")
@@ -89,10 +110,25 @@ def _internal_arazzo_11_validation(path: Path) -> None:
     info("arazzo-exec Arazzo structural validation completed.")
 
 
-def validate_feature(feature_dir: Path) -> None:
-    feature_dir = feature_dir.resolve()
-    if not feature_dir.exists():
-        raise ArazzoExecError(f"Feature directory does not exist: {feature_dir}")
+def _validate_arazzo_file(arazzo: Path, config: Path | None = None) -> None:
+    _reject_deprecated_extensions(_load_arazzo(arazzo))
+    redocly_validated = _run_redocly_lint(arazzo, arazzo.parent, config, allow_arazzo_unsupported=True)
+    if not redocly_validated:
+        _internal_arazzo_11_validation(arazzo)
+
+
+def validate_feature(feature_dir_or_file: Path) -> None:
+    target = feature_dir_or_file.resolve()
+    if not target.exists():
+        raise ArazzoExecError(f"Path does not exist: {target}")
+    if target.is_file():
+        if _is_arazzo_file(target):
+            _validate_arazzo_file(target)
+        else:
+            _run_redocly_lint(target, target.parent, None)
+        info("Contract validation completed.")
+        return
+    feature_dir = target
     config = feature_dir / "redocly.yaml"
     openapi = feature_dir / "contracts" / "openapi.feature.yaml"
     asyncapi = feature_dir / "contracts" / "asyncapi.feature.yaml"
@@ -103,9 +139,7 @@ def validate_feature(feature_dir: Path) -> None:
         _run_redocly_lint(path, feature_dir, config)
     if not arazzo.exists():
         raise ArazzoExecError(f"Expected Arazzo file does not exist: {arazzo}")
-    redocly_validated = _run_redocly_lint(arazzo, feature_dir, config, allow_arazzo_unsupported=True)
-    if not redocly_validated:
-        _internal_arazzo_11_validation(arazzo)
+    _validate_arazzo_file(arazzo, config)
     info("Contract validation completed.")
 
 

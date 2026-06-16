@@ -130,8 +130,16 @@ def _load_sources(arazzo_path: Path, document: dict[str, Any]) -> dict[str, dict
         name = source["name"]
         url = source["url"]
         path = (arazzo_path.parent / url).resolve()
-        sources[name] = {"meta": source, "path": path, "document": load_yaml(path)}
+        sources[name] = {"meta": source, "path": path}
     return sources
+
+
+def _source_document(source: dict[str, Any]) -> dict[str, Any]:
+    document = source.get("document")
+    if not isinstance(document, dict):
+        document = load_yaml(source["path"])
+        source["document"] = document
+    return document
 
 
 def _find_openapi_operation(openapi: dict[str, Any], operation_id: str) -> tuple[str, str, dict[str, Any]]:
@@ -234,7 +242,7 @@ def _collect_outputs(outputs: dict[str, Any], ctx: ExecutionContext) -> dict[str
 def _execute_http_step(step: dict[str, Any], ctx: ExecutionContext, sources: dict[str, dict[str, Any]], base_url: str) -> dict[str, Any]:
     source_name, operation_name = _resolve_source_operation(step["operationId"])
     source = sources[source_name]
-    method, path_template, _operation = _find_openapi_operation(source["document"], operation_name)
+    method, path_template, _operation = _find_openapi_operation(_source_document(source), operation_name)
     headers: dict[str, str] = {}
     query: dict[str, Any] = {}
     path = path_template
@@ -272,7 +280,7 @@ def _execute_http_step(step: dict[str, Any], ctx: ExecutionContext, sources: dic
 
 
 def _asyncapi_topic(sources: dict[str, dict[str, Any]], source_name: str, operation_name: str) -> str:
-    asyncapi = sources[source_name]["document"]
+    asyncapi = _source_document(sources[source_name])
     operation = asyncapi.get("operations", {}).get(operation_name)
     if not operation:
         raise ArazzoExecError(f"AsyncAPI operation not found: {operation_name}")
@@ -292,7 +300,7 @@ def _execute_asyncapi_receive(step: dict[str, Any], ctx: ExecutionContext, sourc
     topic = _asyncapi_topic(sources, source_name, operation_name)
     runtime = ctx.runtime.get("redpanda", {}) if isinstance(ctx.runtime.get("redpanda"), dict) else {}
     bootstrap = os.environ.get(runtime.get("bootstrapServersEnv", "AE_REDPANDA_BOOTSTRAP_SERVERS"), runtime.get("defaultBootstrapServers", "localhost:19092"))
-    group_id = runtime.get("consumerGroup", "devspec")
+    group_id = runtime.get("consumerGroup", "arazzo-exec")
     timeout_seconds = float(step.get("timeout", 10000)) / 1000.0
     expected_correlation = ctx.resolve(step.get("correlationId")) if step.get("correlationId") else None
 
@@ -338,8 +346,8 @@ async def _run_temporal_async(spec: dict[str, Any], ctx: ExecutionContext) -> An
         return await asyncio.wait_for(coro, timeout=timeout_seconds)
     if action == "runWorkflow":
         workflow = _import_ref(str(spec["workflow"]))
-        task_queue = str(ctx.resolve(spec.get("taskQueue", "devspec-temporal-test")))
-        workflow_id = str(ctx.resolve(spec.get("workflowId", "devspec-workflow")))
+        task_queue = str(ctx.resolve(spec.get("taskQueue", "arazzo-temporal-test")))
+        workflow_id = str(ctx.resolve(spec.get("workflowId", "arazzo-workflow")))
         activity_refs = spec.get("activities", []) or []
         activities = [_import_ref(str(ref)) for ref in activity_refs]
         if "args" in spec:
@@ -455,14 +463,14 @@ def run_arazzo(feature_dir_or_file: Path, *, workflow_id: str | None = None, inp
         raise ArazzoExecError(f"Workflow not found: {workflow_id}")
     ctx = ExecutionContext(inputs=inputs, runtime=runtime, feature_dir=feature_dir)
     default_base_url = str(runtime.get("baseUrl") or os.environ.get("AE_BASE_URL") or "")
-    if not default_base_url:
-        raise ArazzoExecError("base-url is required for HTTP steps")
     for step in workflow.get("steps", []):
         step_id = step.get("stepId", "<unnamed>")
         info(f"\n== Step: {step_id} ==")
         if "operationId" in step and step.get("action") == "receive":
             outputs = _execute_asyncapi_receive(step, ctx, sources)
         elif "operationId" in step:
+            if not default_base_url:
+                raise ArazzoExecError("base-url is required for HTTP steps")
             outputs = _execute_http_step(step, ctx, sources, default_base_url)
         elif "x-ae-temporal" in step:
             outputs = _execute_temporal_step(step, ctx)
