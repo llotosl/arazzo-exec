@@ -18,7 +18,7 @@ def _require_confluent() -> tuple[Any, Any, Any]:
     try:
         from confluent_kafka import Consumer, Producer, KafkaException  # type: ignore
     except Exception as exc:  # pragma: no cover - depends on optional extra
-        raise RuntimeError("Redpanda steps require confluent-kafka. Install dev-spec with the [redpanda] or [all] extra.") from exc
+        raise RuntimeError("Redpanda steps require confluent-kafka. Install arazzo-exec with the [redpanda] or [all] extra.") from exc
     return Consumer, Producer, KafkaException
 
 

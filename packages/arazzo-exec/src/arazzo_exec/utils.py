@@ -12,7 +12,7 @@ from typing import Any
 import yaml
 
 
-class DevSpecError(RuntimeError):
+class ArazzoExecError(RuntimeError):
     pass
 
 
@@ -25,7 +25,7 @@ def slugify(feature_id: str, title: str) -> str:
     raw = re.sub(r"[^a-z0-9]+", "-", raw)
     raw = re.sub(r"-+", "-", raw).strip("-")
     if not raw:
-        raise DevSpecError("Feature id and title produced an empty slug")
+        raise ArazzoExecError("Feature id and title produced an empty slug")
     return raw
 
 
@@ -33,7 +33,7 @@ def load_yaml(path: Path) -> dict[str, Any]:
     with path.open("r", encoding="utf-8") as fh:
         data = yaml.safe_load(fh)
     if not isinstance(data, dict):
-        raise DevSpecError(f"YAML file must contain an object: {path}")
+        raise ArazzoExecError(f"YAML file must contain an object: {path}")
     return data
 
 
@@ -48,7 +48,7 @@ def load_json(path: Path) -> Any:
 
 def write_text(path: Path, content: str, overwrite: bool = False) -> None:
     if path.exists() and not overwrite:
-        raise DevSpecError(f"File already exists: {path}. Use --force to overwrite.")
+        raise ArazzoExecError(f"File already exists: {path}. Use --force to overwrite.")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
 
@@ -66,13 +66,13 @@ def redocly_command() -> list[str]:
     if shutil.which("redocly"):
         return ["redocly"]
     if shutil.which("npx"):
-        version = os.environ.get("DEV_SPEC_REDOCLY_VERSION", "latest")
+        version = os.environ.get("AE_REDOCLY_VERSION") or os.environ.get("DEV_SPEC_REDOCLY_VERSION", "latest")
         return ["npx", "--yes", f"@redocly/cli@{version}"]
-    raise DevSpecError("Redocly CLI is required. Install node/npm or redocly, or run with npx available.")
+    raise ArazzoExecError("Redocly CLI is required. Install node/npm or redocly, or run with npx available.")
 
 
 def find_feature_arazzo(feature_dir: Path) -> Path:
     candidates = sorted((feature_dir / "workflows").glob("*.arazzo.y*ml"))
     if not candidates:
-        raise DevSpecError(f"No Arazzo workflow found under {feature_dir / 'workflows'}")
+        raise ArazzoExecError(f"No Arazzo workflow found under {feature_dir / 'workflows'}")
     return candidates[0]

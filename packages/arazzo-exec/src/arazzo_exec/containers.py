@@ -9,7 +9,7 @@ def postgres_container(image: str = "postgres:16-alpine") -> Iterator[str]:
     try:
         from testcontainers.postgres import PostgresContainer  # type: ignore
     except Exception as exc:  # pragma: no cover
-        raise RuntimeError("Install dev-spec with [containers] or [all] to use Testcontainers helpers.") from exc
+        raise RuntimeError("Install arazzo-exec with [containers] or [all] to use Testcontainers helpers.") from exc
     with PostgresContainer(image) as container:
         yield container.get_connection_url()
 
@@ -19,7 +19,7 @@ def mysql_container(image: str = "mysql:8.4") -> Iterator[str]:
     try:
         from testcontainers.mysql import MySqlContainer  # type: ignore
     except Exception as exc:  # pragma: no cover
-        raise RuntimeError("Install dev-spec with [containers] or [all] to use Testcontainers helpers.") from exc
+        raise RuntimeError("Install arazzo-exec with [containers] or [all] to use Testcontainers helpers.") from exc
     with MySqlContainer(image) as container:
         yield container.get_connection_url()
 
@@ -41,7 +41,7 @@ def redpanda_container(image: str = "docker.redpanda.com/redpandadata/redpanda:v
         from testcontainers.core.container import DockerContainer  # type: ignore
         from testcontainers.core.waiting_utils import wait_for_logs  # type: ignore
     except Exception as exc:  # pragma: no cover
-        raise RuntimeError("Install dev-spec with [containers] or [all] to use Testcontainers helpers.") from exc
+        raise RuntimeError("Install arazzo-exec with [containers] or [all] to use Testcontainers helpers.") from exc
     command = (
         "redpanda start --overprovisioned --smp 1 --memory 512M --reserve-memory 0M "
         "--node-id 0 --check=false --kafka-addr PLAINTEXT://0.0.0.0:9092 "

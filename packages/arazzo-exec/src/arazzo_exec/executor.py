@@ -14,7 +14,7 @@ import httpx
 from jsonpath_ng.ext import parse as parse_jsonpath
 
 from .redpanda import read_json
-from .utils import DevSpecError, find_feature_arazzo, info, load_json, load_yaml
+from .utils import ArazzoExecError, find_feature_arazzo, info, load_json, load_yaml
 
 
 class ExecutionContext:
@@ -118,7 +118,7 @@ def _load_input(path: Path | None) -> dict[str, Any]:
     else:
         data = load_yaml(path)
     if not isinstance(data, dict):
-        raise DevSpecError("Input file must contain an object")
+        raise ArazzoExecError("Input file must contain an object")
     return data
 
 
@@ -143,16 +143,16 @@ def _find_openapi_operation(openapi: dict[str, Any], operation_id: str) -> tuple
             if method.lower() in {"get", "post", "put", "patch", "delete"} and isinstance(operation, dict):
                 if operation.get("operationId") == operation_id:
                     return method.upper(), path, operation
-    raise DevSpecError(f"OpenAPI operationId not found: {operation_id}")
+    raise ArazzoExecError(f"OpenAPI operationId not found: {operation_id}")
 
 
 def _resolve_source_operation(ref: str) -> tuple[str, str]:
     if not ref.startswith("$sourceDescriptions."):
-        raise DevSpecError(f"Only sourceDescription operation refs are supported: {ref}")
+        raise ArazzoExecError(f"Only sourceDescription operation refs are supported: {ref}")
     rest = ref[len("$sourceDescriptions."):]
     source_name, _, operation_name = rest.partition(".")
     if not source_name or not operation_name:
-        raise DevSpecError(f"Invalid sourceDescription operation ref: {ref}")
+        raise ArazzoExecError(f"Invalid sourceDescription operation ref: {ref}")
     return source_name, operation_name
 
 
@@ -169,49 +169,49 @@ def _eval_criteria(criteria: list[dict[str, Any]], ctx: ExecutionContext) -> Non
             if "equals" in criterion:
                 expected = ctx.resolve(criterion["equals"])
                 if actual != expected:
-                    raise DevSpecError(f"Expected {criterion['actual']} == {expected!r}, got {actual!r}")
+                    raise ArazzoExecError(f"Expected {criterion['actual']} == {expected!r}, got {actual!r}")
                 continue
             if "notEquals" in criterion:
                 unexpected = ctx.resolve(criterion["notEquals"])
                 if actual == unexpected:
-                    raise DevSpecError(f"Expected {criterion['actual']} != {unexpected!r}")
+                    raise ArazzoExecError(f"Expected {criterion['actual']} != {unexpected!r}")
                 continue
             if "contains" in criterion:
                 expected_item = ctx.resolve(criterion["contains"])
                 if expected_item not in actual:
-                    raise DevSpecError(f"Expected {criterion['actual']} to contain {expected_item!r}, got {actual!r}")
+                    raise ArazzoExecError(f"Expected {criterion['actual']} to contain {expected_item!r}, got {actual!r}")
                 continue
             if "matches" in criterion:
                 pattern = str(ctx.resolve(criterion["matches"]))
                 if re.fullmatch(pattern, str(actual)) is None:
-                    raise DevSpecError(f"Expected {criterion['actual']} to match {pattern!r}, got {actual!r}")
+                    raise ArazzoExecError(f"Expected {criterion['actual']} to match {pattern!r}, got {actual!r}")
                 continue
             if criterion.get("exists") is True:
                 if actual is None:
-                    raise DevSpecError(f"Expected {criterion['actual']} to exist")
+                    raise ArazzoExecError(f"Expected {criterion['actual']} to exist")
                 continue
             if criterion.get("isNull") is True:
                 if actual is not None:
-                    raise DevSpecError(f"Expected {criterion['actual']} to be null, got {actual!r}")
+                    raise ArazzoExecError(f"Expected {criterion['actual']} to be null, got {actual!r}")
                 continue
             if criterion.get("isNotNull") is True:
                 if actual is None:
-                    raise DevSpecError(f"Expected {criterion['actual']} to be non-null")
+                    raise ArazzoExecError(f"Expected {criterion['actual']} to be non-null")
                 continue
 
         if condition.startswith("$statusCode"):
             match = re.fullmatch(r"\$statusCode\s*==\s*(\d+)", condition)
             if not match:
-                raise DevSpecError(f"Unsupported status criterion: {condition}")
+                raise ArazzoExecError(f"Unsupported status criterion: {condition}")
             expected = int(match.group(1))
             actual = ctx.current.get("statusCode")
             if actual != expected:
-                raise DevSpecError(f"Expected status {expected}, got {actual}")
+                raise ArazzoExecError(f"Expected status {expected}, got {actual}")
             continue
         if ctype == "simple" and condition == "$ == 0":
             value = ctx.get(str(criterion.get("context", "$job.exitCode")))
             if value != 0:
-                raise DevSpecError(f"Expected zero value for criterion, got {value!r}")
+                raise ArazzoExecError(f"Expected zero value for criterion, got {value!r}")
             continue
         context_expr = criterion.get("context")
         if context_expr:
@@ -219,9 +219,9 @@ def _eval_criteria(criteria: list[dict[str, Any]], ctx: ExecutionContext) -> Non
             if ctype == "jsonpath" or condition.startswith("$"):
                 matches = [match.value for match in parse_jsonpath(condition).find(data)]
                 if not matches:
-                    raise DevSpecError(f"JSONPath criterion did not match: {condition} on {data!r}")
+                    raise ArazzoExecError(f"JSONPath criterion did not match: {condition} on {data!r}")
                 continue
-        raise DevSpecError(f"Unsupported success criterion: {criterion}")
+        raise ArazzoExecError(f"Unsupported success criterion: {criterion}")
 
 
 def _collect_outputs(outputs: dict[str, Any], ctx: ExecutionContext) -> dict[str, Any]:
@@ -272,15 +272,15 @@ def _asyncapi_topic(sources: dict[str, dict[str, Any]], source_name: str, operat
     asyncapi = sources[source_name]["document"]
     operation = asyncapi.get("operations", {}).get(operation_name)
     if not operation:
-        raise DevSpecError(f"AsyncAPI operation not found: {operation_name}")
+        raise ArazzoExecError(f"AsyncAPI operation not found: {operation_name}")
     channel_ref = operation.get("channel", {}).get("$ref")
     if not channel_ref or not channel_ref.startswith("#/channels/"):
-        raise DevSpecError(f"Unsupported AsyncAPI channel ref for operation {operation_name}")
+        raise ArazzoExecError(f"Unsupported AsyncAPI channel ref for operation {operation_name}")
     channel_name = channel_ref.split("/")[-1]
     channel = asyncapi.get("channels", {}).get(channel_name, {})
     topic = channel.get("address")
     if not topic:
-        raise DevSpecError(f"AsyncAPI channel {channel_name} does not have address")
+        raise ArazzoExecError(f"AsyncAPI channel {channel_name} does not have address")
     return str(topic)
 
 
@@ -308,7 +308,7 @@ def _execute_asyncapi_receive(step: dict[str, Any], ctx: ExecutionContext, sourc
 def _import_ref(ref: str) -> Any:
     module_name, _, attr = ref.partition(":")
     if not module_name or not attr:
-        raise DevSpecError(f"Expected import reference in module:attribute form, got {ref!r}")
+        raise ArazzoExecError(f"Expected import reference in module:attribute form, got {ref!r}")
     module = importlib.import_module(module_name)
     return getattr(module, attr)
 
@@ -318,7 +318,7 @@ async def _run_temporal_async(spec: dict[str, Any], ctx: ExecutionContext) -> An
         from temporalio.testing import ActivityEnvironment, WorkflowEnvironment  # type: ignore
         from temporalio.worker import Worker  # type: ignore
     except Exception as exc:  # pragma: no cover
-        raise DevSpecError("Temporal steps require temporalio. Install dev-spec with the [temporal] or [all] extra.") from exc
+        raise ArazzoExecError("Temporal steps require temporalio. Install arazzo-exec with the [temporal] or [all] extra.") from exc
     action = spec.get("action")
     timeout_seconds = float(spec.get("timeoutMs", 30000)) / 1000.0
     if action == "runActivity":
@@ -327,7 +327,7 @@ async def _run_temporal_async(spec: dict[str, Any], ctx: ExecutionContext) -> An
         if "args" in spec:
             args = ctx.resolve(spec.get("args", []))
             if not isinstance(args, list):
-                raise DevSpecError("x-devspec-temporal.args must be a list")
+                raise ArazzoExecError("x-devspec-temporal.args must be a list")
             coro = env.run(activity, *args)
         else:
             input_value = ctx.resolve(spec.get("input", {}))
@@ -342,14 +342,14 @@ async def _run_temporal_async(spec: dict[str, Any], ctx: ExecutionContext) -> An
         if "args" in spec:
             args = ctx.resolve(spec.get("args", []))
             if not isinstance(args, list):
-                raise DevSpecError("x-devspec-temporal.args must be a list")
+                raise ArazzoExecError("x-devspec-temporal.args must be a list")
         else:
             args = [ctx.resolve(spec.get("input", {}))]
         async with await WorkflowEnvironment.start_time_skipping() as env:
             async with Worker(env.client, task_queue=task_queue, workflows=[workflow], activities=activities):
                 coro = env.client.execute_workflow(workflow.run, *args, id=workflow_id, task_queue=task_queue)
                 return await asyncio.wait_for(coro, timeout=timeout_seconds)
-    raise DevSpecError(f"Unsupported x-devspec-temporal action: {action}")
+    raise ArazzoExecError(f"Unsupported x-devspec-temporal action: {action}")
 
 
 def _execute_temporal_step(step: dict[str, Any], ctx: ExecutionContext) -> dict[str, Any]:
@@ -371,7 +371,7 @@ def _execute_db_step(step: dict[str, Any], ctx: ExecutionContext) -> dict[str, A
     dsn_env = str(spec.get("dsnEnv") or runtime_database.get("dsnEnv") or "DEV_SPEC_DATABASE_URL")
     dsn = os.environ.get(dsn_env) or spec.get("dsn") or runtime_database.get("dsn")
     if not dsn:
-        raise DevSpecError(f"DB step requires {dsn_env} environment variable or x-devspec-db.dsn")
+        raise ArazzoExecError(f"DB step requires {dsn_env} environment variable or x-devspec-db.dsn")
     dsn = str(dsn)
     sql = str(spec["sql"])
     params = ctx.resolve(step.get("x-devspec-parameters", {}))
@@ -405,7 +405,7 @@ def _execute_db_step(step: dict[str, Any], ctx: ExecutionContext) -> dict[str, A
         finally:
             conn.close()
     else:
-        raise DevSpecError(f"Unsupported database DSN: {dsn}")
+        raise ArazzoExecError(f"Unsupported database DSN: {dsn}")
     row_dict = dict(zip(columns, row)) if row is not None else None
     ctx.current = {"db": {"row": row_dict}}
     _eval_criteria(step.get("x-devspec-successCriteria", []), ctx)
@@ -416,7 +416,7 @@ def _execute_job_step(step: dict[str, Any], ctx: ExecutionContext, feature_dir: 
     spec = step["x-devspec-job"]
     command = [str(item) for item in ctx.resolve(spec.get("command", []))]
     if not command:
-        raise DevSpecError("x-devspec-job.command is required")
+        raise ArazzoExecError("x-devspec-job.command is required")
     env = os.environ.copy()
     env.update({str(k): str(v) for k, v in ctx.resolve(spec.get("env", {})).items()})
     timeout = float(spec.get("timeoutMs", 60000)) / 1000.0
@@ -442,18 +442,18 @@ def run_arazzo(feature_dir_or_file: Path, *, workflow_id: str | None = None, inp
     sources = _load_sources(arazzo_path, document)
     workflows = document.get("workflows", [])
     if not workflows:
-        raise DevSpecError("Arazzo document does not contain workflows")
+        raise ArazzoExecError("Arazzo document does not contain workflows")
     workflow = None
     for item in workflows:
         if workflow_id is None or item.get("workflowId") == workflow_id:
             workflow = item
             break
     if workflow is None:
-        raise DevSpecError(f"Workflow not found: {workflow_id}")
+        raise ArazzoExecError(f"Workflow not found: {workflow_id}")
     ctx = ExecutionContext(inputs=inputs, runtime=runtime, feature_dir=feature_dir)
     default_base_url = str(runtime.get("baseUrl") or os.environ.get("DEV_SPEC_BASE_URL") or "")
     if not default_base_url:
-        raise DevSpecError("base-url is required for HTTP steps")
+        raise ArazzoExecError("base-url is required for HTTP steps")
     for step in workflow.get("steps", []):
         step_id = step.get("stepId", "<unnamed>")
         info(f"\n== Step: {step_id} ==")
@@ -468,7 +468,7 @@ def run_arazzo(feature_dir_or_file: Path, *, workflow_id: str | None = None, inp
         elif "x-devspec-job" in step:
             outputs = _execute_job_step(step, ctx, feature_dir)
         else:
-            raise DevSpecError(f"Unsupported step: {step_id}")
+            raise ArazzoExecError(f"Unsupported step: {step_id}")
         ctx.steps[step_id] = {"outputs": outputs}
         info(f"Step passed: {step_id}")
     info("\nArazzo workflow completed successfully.")
