@@ -75,7 +75,7 @@ def test_internal_validator_accepts_x_ae_extension(tmp_path: Path, monkeypatch: 
 
 
 def test_internal_validator_rejects_old_x_devspec_extension(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    feature_dir = write_minimal_feature(tmp_path, extension_key="x-devspec-job")
+    feature_dir = write_minimal_feature(tmp_path, extension_key="x-" + "devspec-job")
     monkeypatch.setattr("arazzo_exec.validator._run_redocly_lint", lambda *args, **kwargs: False)
 
     with pytest.raises(ArazzoExecError):

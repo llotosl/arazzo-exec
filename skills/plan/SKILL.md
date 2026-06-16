@@ -34,7 +34,7 @@ Rules:
 - The Arazzo file is the executable plan.
 - Use standard Arazzo OpenAPI steps for HTTP.
 - Use standard Arazzo AsyncAPI `send`/`receive` steps for Redpanda/Kafka-compatible messages.
-- Use `x-devspec-temporal` for workflow/activity execution.
-- Use `x-devspec-db` for SQL probes.
-- Use `x-devspec-job` for periodic job entrypoints.
+- Use `x-ae-temporal` for workflow/activity execution.
+- Use `x-ae-db` for SQL probes.
+- Use `x-ae-job` for periodic job entrypoints.
 - Keep everything inside `.feature-checks/<feature>/`.

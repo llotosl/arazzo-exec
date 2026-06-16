@@ -139,19 +139,19 @@ def arazzo_feature(meta: FeatureMetadata) -> str:
             "stepId": "runAuthorizePaymentActivity",
             "description": "Run changed Temporal Activity as a contract check.",
             "dependsOn": ["retryCharge"],
-            "x-devspec-temporal": {
+            "x-ae-temporal": {
                 "action": "runActivity",
                 "activity": "your_project.billing.activities:authorize_payment",
                 "input": {"invoiceId": "$inputs.invoiceId", "attemptId": "$steps.retryCharge.outputs.attemptId", "amountCents": "$inputs.amountCents", "currency": "$inputs.currency"},
                 "timeoutMs": 10000,
             },
-            "x-devspec-successCriteria": [{"actual": "$temporal.result.status", "equals": "authorized"}],
+            "x-ae-successCriteria": [{"actual": "$temporal.result.status", "equals": "authorized"}],
         })
         steps.append({
             "stepId": "runChargeWorkflow",
             "description": "Run changed Temporal Workflow through local Temporal test environment or existing server.",
             "dependsOn": ["runAuthorizePaymentActivity"],
-            "x-devspec-temporal": {
+            "x-ae-temporal": {
                 "action": "runWorkflow",
                 "workflow": "your_project.billing.workflows:ChargeInvoiceWorkflow",
                 "taskQueue": "billing-charge-test",
@@ -159,23 +159,23 @@ def arazzo_feature(meta: FeatureMetadata) -> str:
                 "input": {"invoiceId": "$inputs.invoiceId", "attemptId": "$steps.retryCharge.outputs.attemptId", "amountCents": "$inputs.amountCents", "currency": "$inputs.currency"},
                 "timeoutMs": 30000,
             },
-            "x-devspec-successCriteria": [{"actual": "$temporal.result.status", "equals": "charged"}],
-            "x-devspec-outputs": {"providerReference": "$temporal.result.providerReference"},
+            "x-ae-successCriteria": [{"actual": "$temporal.result.status", "equals": "charged"}],
+            "x-ae-outputs": {"providerReference": "$temporal.result.providerReference"},
         })
     steps.append({
         "stepId": "assertChargeAttemptPersisted",
         "description": "Optional DB observation probe for side effects.",
         "dependsOn": [steps[-1]["stepId"]],
-        "x-devspec-db": {"action": "queryOne", "sql": "SELECT invoice_id, attempt_id, status FROM invoice_charge_attempts WHERE invoice_id = :invoiceId AND attempt_id = :attemptId"},
-        "x-devspec-parameters": {"invoiceId": "$inputs.invoiceId", "attemptId": "$steps.retryCharge.outputs.attemptId"},
-        "x-devspec-successCriteria": [{"actual": "$db.row.status", "isNotNull": True}],
+        "x-ae-db": {"action": "queryOne", "sql": "SELECT invoice_id, attempt_id, status FROM invoice_charge_attempts WHERE invoice_id = :invoiceId AND attempt_id = :attemptId"},
+        "x-ae-parameters": {"invoiceId": "$inputs.invoiceId", "attemptId": "$steps.retryCharge.outputs.attemptId"},
+        "x-ae-successCriteria": [{"actual": "$db.row.status", "isNotNull": True}],
     })
     if meta.include_job:
         steps.append({
             "stepId": "runExpireOverdueInvoicesJob",
             "description": "Run periodic job entrypoint locally and check that it is idempotent.",
-            "x-devspec-job": {"command": ["python", "-m", "your_project.billing.jobs.expire_overdue_invoices"], "timeoutMs": 60000, "env": {"FROZEN_TIME": "2026-06-15T00:00:00Z"}},
-            "x-devspec-successCriteria": [{"context": "$job.exitCode", "condition": "$ == 0", "type": "simple"}],
+            "x-ae-job": {"command": ["python", "-m", "your_project.billing.jobs.expire_overdue_invoices"], "timeoutMs": 60000, "env": {"FROZEN_TIME": "2026-06-15T00:00:00Z"}},
+            "x-ae-successCriteria": [{"context": "$job.exitCode", "condition": "$ == 0", "type": "simple"}],
         })
     return y({
         "arazzo": "1.1.0",
@@ -184,15 +184,15 @@ def arazzo_feature(meta: FeatureMetadata) -> str:
             {"name": "billingHttp", "url": "../contracts/openapi.feature.yaml", "type": "openapi"},
             {"name": "billingEvents", "url": "../contracts/asyncapi.feature.yaml", "type": "asyncapi"},
         ],
-        "x-devspec-runtime": {
+        "x-ae-runtime": {
             "mode": "external",
             "baseUrl": meta.base_url,
             "testcontainers": {"enabled": False, "postgresImage": "postgres:16-alpine", "mysqlImage": "mysql:8.4", "redpandaImage": "docker.redpanda.com/redpandadata/redpanda:v25.3.15"},
-            "redpanda": {"bootstrapServersEnv": "DEV_SPEC_REDPANDA_BOOTSTRAP_SERVERS", "defaultBootstrapServers": "localhost:19092", "consumerGroup": f"devspec-{meta.slug}"},
-            "database": {"kind": meta.database, "dsnEnv": "DEV_SPEC_DATABASE_URL"},
-            "temporal": {"mode": "existing", "addressEnv": "DEV_SPEC_TEMPORAL_ADDRESS", "defaultAddress": "localhost:7233", "namespaceEnv": "DEV_SPEC_TEMPORAL_NAMESPACE", "defaultNamespace": "default"},
+            "redpanda": {"bootstrapServersEnv": "AE_REDPANDA_BOOTSTRAP_SERVERS", "defaultBootstrapServers": "localhost:19092", "consumerGroup": f"devspec-{meta.slug}"},
+            "database": {"kind": meta.database, "dsnEnv": "AE_DATABASE_URL"},
+            "temporal": {"mode": "existing", "addressEnv": "AE_TEMPORAL_ADDRESS", "defaultAddress": "localhost:7233", "namespaceEnv": "AE_TEMPORAL_NAMESPACE", "defaultNamespace": "default"},
         },
-        "x-devspec-schemathesis": {"enabled": True, "maxExamples": 20, "seed": 417, "operations": ["retryInvoiceCharge", "getInvoiceChargeAttempt"]},
+        "x-ae-schemathesis": {"enabled": True, "maxExamples": 20, "seed": 417, "operations": ["retryInvoiceCharge", "getInvoiceChargeAttempt"]},
         "workflows": [{"workflowId": "retryInvoiceChargeHappyPath", "summary": "Open invoice can be retried and side effects are observable.", "inputs": {"type": "object", "required": ["invoiceId", "customerId", "amountCents", "currency", "idempotencyKey", "correlationId"], "properties": {"invoiceId": {"type": "string"}, "customerId": {"type": "string"}, "amountCents": {"type": "integer"}, "currency": {"type": "string"}, "idempotencyKey": {"type": "string"}, "correlationId": {"type": "string"}}}, "steps": steps, "outputs": {"attemptId": "$steps.retryCharge.outputs.attemptId"}}],
     })
 

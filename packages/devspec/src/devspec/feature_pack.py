@@ -8,7 +8,7 @@ from .utils import DevSpecError, slugify, write_text
 
 
 def feature_readme(meta: FeatureMetadata) -> str:
-    uvx_hint = "uvx --from /path/to/dev-spec-arazzo/dev-spec devspec"
+    uvx_hint = "uvx devspec"
     return f"""
 # {meta.feature_id}: {meta.title}
 
@@ -45,7 +45,7 @@ If this pack includes Redpanda steps, start the local broker with:
 
 ```bash
 docker compose -f .feature-checks/{meta.slug}/infra/redpanda.compose.yaml up -d
-export DEV_SPEC_REDPANDA_BOOTSTRAP_SERVERS=localhost:19092
+export AE_REDPANDA_BOOTSTRAP_SERVERS=localhost:19092
 ```
 
 The AsyncAPI contract still uses `protocol: kafka`; Redpanda is only the local lightweight runtime.
@@ -54,7 +54,7 @@ The AsyncAPI contract still uses `protocol: kafka`; Redpanda is only the local l
 
 1. Edit `workflows/feature.arazzo.yaml`, `contracts/openapi.feature.yaml`, and `contracts/asyncapi.feature.yaml` during planning.
 2. Do not add Hurl files. Arazzo is the workflow source of truth.
-3. Use `x-devspec-*` extensions only for local verification actions outside OpenAPI/AsyncAPI: Temporal, DB, jobs, testcontainers/runtime.
+3. Use `x-ae-*` extensions only for local verification actions outside OpenAPI/AsyncAPI: Temporal, DB, jobs, testcontainers/runtime.
 4. Do not change contracts during implementation unless the requirement changes.
 5. Run `validate`, then `schemathesis`, then `run`.
 """.lstrip()
@@ -112,7 +112,7 @@ def create_feature_pack(
     write_text(feature_dir / "support" / "devspec_hooks.py", """\
 from __future__ import annotations
 
-# Optional hook module for custom dev-spec executor integrations.
+# Optional hook module for custom devspec executor integrations.
 # Add imports or factories here if you prefer not to reference production modules directly from Arazzo.
 """, overwrite=force)
     os.chmod(feature_dir, 0o755)

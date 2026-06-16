@@ -17,8 +17,8 @@ If Redpanda is needed:
 
 ```bash
 docker compose -f .feature-checks/<feature>/infra/redpanda.compose.yaml up -d
-export DEV_SPEC_REDPANDA_BOOTSTRAP_SERVERS=localhost:19092
+export AE_REDPANDA_BOOTSTRAP_SERVERS=localhost:19092
 ```
 
-If DB probes are present, require the env var configured by `x-devspec-runtime.database.dsnEnv` or by step-level `x-devspec-db.dsnEnv`; the default is `DEV_SPEC_DATABASE_URL`.
-If Temporal steps are present, ensure the workflow/activity import references in `x-devspec-temporal` are real.
+If DB probes are present, require the env var configured by `x-ae-runtime.database.dsnEnv` or by step-level `x-ae-db.dsnEnv`; the default is `AE_DATABASE_URL`.
+If Temporal steps are present, ensure the workflow/activity import references in `x-ae-temporal` are real.

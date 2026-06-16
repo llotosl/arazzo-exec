@@ -16,7 +16,7 @@ Produce:
 5. DB side effects that cannot be observed through public APIs.
 6. Periodic job behavior, if relevant.
 7. A list of Arazzo workflows to create.
-8. Which checks should be standard Arazzo OpenAPI/AsyncAPI steps and which require `x-devspec-*` extensions.
+8. Which checks should be standard Arazzo OpenAPI/AsyncAPI steps and which require `x-ae-*` extensions.
 9. Schemathesis scope: affected OpenAPI operationIds and maxExamples/seed.
 
 Do not propose Hurl. The source of truth is Arazzo.

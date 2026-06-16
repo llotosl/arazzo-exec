@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[4]
 
 
 def _skills_source_dir() -> Path:
-    package_skills = Path(__file__).resolve().parent / "skills"
+    package_skills = Path(__file__).resolve().parent / "_bundled_skills"
     if package_skills.exists():
         return package_skills
     repo_skills = ROOT / "skills"
@@ -73,7 +73,7 @@ def append_agents_guidance(repo_root: Path, run_command: str) -> None:
 ## dev-spec Arazzo-first local executable feature planning
 
 Use dev-spec for local feature-level executable specifications only. The source of truth is `.feature-checks/<feature>/workflows/feature.arazzo.yaml` plus `contracts/openapi.feature.yaml` and `contracts/asyncapi.feature.yaml`.
-Do not create Hurl files for dev-spec features. Use Arazzo standard OpenAPI/AsyncAPI steps and `x-devspec-*` extensions for local-only checks such as Temporal, DB probes, periodic jobs, Redpanda runtime, and Testcontainers.
+Do not create Hurl files for dev-spec features. Use Arazzo standard OpenAPI/AsyncAPI steps and `x-ae-*` extensions for local-only checks such as Temporal, DB probes, periodic jobs, Redpanda runtime, and Testcontainers.
 Run dev-spec through: `{run_command}`.
 Do not add repository-wide CI or global standards unless explicitly requested.
 """
@@ -90,7 +90,7 @@ Do not add repository-wide CI or global standards unless explicitly requested.
 def command_install(args: argparse.Namespace) -> None:
     repo_root = Path(args.repo_root).resolve()
     repo_root.mkdir(parents=True, exist_ok=True)
-    run_command = args.run_command or "uvx --from /path/to/dev-spec-arazzo/dev-spec devspec"
+    run_command = args.run_command or "uvx devspec"
     (repo_root / ".dev-spec").mkdir(exist_ok=True)
     (repo_root / ".dev-spec" / "config.yaml").write_text(f"runCommand: {run_command!r}\nprofile: arazzo-first\n", encoding="utf-8")
     install_skills(repo_root, args.agent, args.short_install_command, args.overwrite, run_command)

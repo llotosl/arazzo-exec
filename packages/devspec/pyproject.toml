@@ -23,7 +23,7 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/devspec"]
-force-include = {"../../skills" = "devspec/skills"}
+force-include = {"../../skills" = "devspec/_bundled_skills"}
 
 [tool.hatch.build.targets.sdist]
 include = ["src/devspec", "pyproject.toml", "../../skills", "../../.claude-plugin", "../../README.md", "../../AGENTS.md", "../../LICENSE"]
