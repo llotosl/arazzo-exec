@@ -1,6 +1,6 @@
 {
   "name": "arazzo-exec-agent-kit",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Skills for using arazzo-exec as an executable workflow verification tool from any existing SDD process.",
   "author": {
     "name": "arazzo-exec contributors"

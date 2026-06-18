@@ -3,7 +3,7 @@
 This repository contains:
 
 - `packages/arazzo-exec`: an extensible Arazzo workflow execution SDK and CLI.
-- `marketplace/`: Claude and Codex marketplace metadata plus the `arazzo-exec-agent-kit` plugin.
+- `marketplace/plugins/arazzo-exec-agent-kit`: Claude and Codex plugin payload.
 - `examples/`: runnable reference workflows and custom extension examples.
 
 There is intentionally no `devspec` CLI anymore. Agents should use the repository's existing SDD/planning framework, then use `arazzo-exec` directly for executable workflow validation and execution.
@@ -23,12 +23,6 @@ The plugin kit must not:
 
 ```text
 marketplace/
-  .codex/
-    .agents/
-      plugins/
-        marketplace.json
-  .claude/
-    marketplace.json
   plugins/
     arazzo-exec-agent-kit/
       .codex-plugin/
@@ -39,6 +33,13 @@ marketplace/
         install-arazzo-exec/SKILL.md
         using-arazzo-exec/SKILL.md
         arazzo-exec-extensions/SKILL.md
+
+.agents/
+  plugins/
+    marketplace.json          # Codex marketplace root
+
+.claude-plugin/
+  marketplace.json            # Claude marketplace root
 
 examples/
   openapi-dry-run/
@@ -60,7 +61,7 @@ packages/
       SECURITY.md
 ```
 
-The plugin marketplace keeps Codex and Claude catalog metadata separate from the plugin root. The plugin root remains self-contained under `marketplace/plugins/arazzo-exec-agent-kit/`.
+The root-level marketplace files make the repository installable directly by Codex and Claude. The plugin root remains self-contained under `marketplace/plugins/arazzo-exec-agent-kit/`.
 
 ## Install for local development
 
@@ -82,31 +83,6 @@ Verify:
 arazzo-exec doctor
 arazzo-exec extensions
 ```
-
-## Agent plugin usage
-
-For Claude-compatible agents, use:
-
-```text
-marketplace/.claude/marketplace.json
-marketplace/plugins/arazzo-exec-agent-kit/.claude-plugin/plugin.json
-```
-
-For Codex-compatible agents, install the local marketplace:
-
-```bash
-codex plugin marketplace add "$(pwd)/marketplace/.codex"
-```
-
-After local plugin changes, start a new Codex thread so the updated skills are loaded. `codex plugin marketplace upgrade` is for Git-backed marketplaces and is not needed for this local marketplace.
-
-The Codex plugin manifest points at the plugin-local skills directory via:
-
-```json
-{"skills": "./skills/"}
-```
-
-The most important skill is `install-arazzo-exec`. It tells the agent how to make `arazzo-exec` available in a target repository without adding another planning framework.
 
 ## Main arazzo-exec CLI flow
 
@@ -216,3 +192,71 @@ Publishing when a `v*` tag is pushed.
 
 See [`docs/RELEASING.md`](docs/RELEASING.md) for the pending publisher settings,
 local preflight commands, and first-release checklist.
+
+# AI Skills
+
+The `arazzo-exec-agent-kit` plugin contains agent skills for installing and using
+`arazzo-exec`. It does not add a new planning framework or a replacement CLI.
+
+## Codex Install
+
+Install the marketplace directly from GitHub:
+
+```bash
+codex plugin marketplace add https://github.com/llotosl/arazzo-exec.git
+```
+
+Then install or enable `arazzo-exec-agent-kit` from the `arazzo-exec`
+marketplace in Codex. For local development from a checkout, use the repository
+root as the marketplace root:
+
+```bash
+codex plugin marketplace add "$(pwd)"
+```
+
+After local plugin changes, start a new Codex thread so the updated skills are
+loaded.
+
+## Claude Install
+
+Install the marketplace directly from GitHub:
+
+```bash
+claude plugin marketplace add llotosl/arazzo-exec
+claude plugin install arazzo-exec-agent-kit@arazzo-exec
+```
+
+For local development from a checkout:
+
+```bash
+claude plugin validate .
+claude plugin validate marketplace/plugins/arazzo-exec-agent-kit
+claude plugin marketplace add "$(pwd)" --scope local
+claude plugin install arazzo-exec-agent-kit@arazzo-exec
+```
+
+Claude plugin skills are namespaced, for example
+`/arazzo-exec-agent-kit:install-arazzo-exec`.
+
+## Available Skills
+
+### install-arazzo-exec
+
+Checks that `uvx` is available and verifies `arazzo-exec` with:
+
+```bash
+uvx --python 3.12 --from "arazzo-exec[all]" arazzo-exec doctor
+uvx --python 3.12 --from "arazzo-exec[all]" arazzo-exec extensions
+```
+
+### using-arazzo-exec
+
+Guide for validating, inspecting, env-checking, and running Arazzo workflows
+with OpenAPI, AsyncAPI, events JSONL, security controls, and operation
+resolution.
+
+### arazzo-exec-extensions
+
+Reference for built-in `x-ae-*` extensions, including runtime assertions and
+outputs, auth, DB probes, jobs, Temporal, AsyncAPI/Kafka, Schemathesis, and
+Testcontainers.

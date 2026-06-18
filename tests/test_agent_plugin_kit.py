@@ -17,12 +17,12 @@ def test_claude_plugin_metadata_points_to_arazzo_exec_skills() -> None:
     plugin = json.loads(
         (PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
     )
-    names = {item["name"] for item in plugin["skills"]}
     assert plugin["name"] == "arazzo-exec-agent-kit"
-    assert names == {"install-arazzo-exec", "using-arazzo-exec", "arazzo-exec-extensions"}
+    assert plugin["version"] == "0.3.1"
+    assert "skills" not in plugin
 
-    for item in plugin["skills"]:
-        assert (PLUGIN_ROOT / item["path"]).exists()
+    for skill_name in {"install-arazzo-exec", "using-arazzo-exec", "arazzo-exec-extensions"}:
+        assert (SKILLS_ROOT / skill_name / "SKILL.md").exists()
 
 
 def test_codex_plugin_metadata_uses_plugin_local_skills_directory() -> None:
@@ -30,6 +30,7 @@ def test_codex_plugin_metadata_uses_plugin_local_skills_directory() -> None:
         (PLUGIN_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8")
     )
     assert plugin["name"] == "arazzo-exec-agent-kit"
+    assert plugin["version"] == "0.3.1"
     assert plugin["skills"] == "./skills/"
     assert "brainstorm" not in plugin["description"].lower()
 
@@ -102,16 +103,31 @@ def test_using_skill_has_progressive_reference_guides() -> None:
 
 def test_codex_marketplace_points_to_plugin_root() -> None:
     marketplace = json.loads(
-        (ROOT / "marketplace" / ".codex" / ".agents" / "plugins" / "marketplace.json").read_text(
+        (ROOT / ".agents" / "plugins" / "marketplace.json").read_text(
             encoding="utf-8"
         )
     )
     [entry] = marketplace["plugins"]
-    assert marketplace["name"] == "arazzo-exec-agent-kit-dev"
+    assert marketplace["name"] == "arazzo-exec"
     assert entry["name"] == "arazzo-exec-agent-kit"
-    assert entry["source"] == {"source": "local", "path": "../plugins/arazzo-exec-agent-kit"}
-    assert entry["policy"]["installation"] == "INSTALLED_BY_DEFAULT"
+    assert entry["source"] == {
+        "source": "local",
+        "path": "./marketplace/plugins/arazzo-exec-agent-kit",
+    }
+    assert entry["policy"]["installation"] == "AVAILABLE"
     assert entry["policy"]["authentication"] == "ON_INSTALL"
+
+
+def test_claude_marketplace_points_to_plugin_root() -> None:
+    marketplace = json.loads(
+        (ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8")
+    )
+    [entry] = marketplace["plugins"]
+    assert marketplace["name"] == "arazzo-exec"
+    assert entry["name"] == "arazzo-exec-agent-kit"
+    assert entry["source"] == "./marketplace/plugins/arazzo-exec-agent-kit"
+    assert ".." not in entry["source"]
+    assert "version" not in entry
 
 
 def test_examples_have_readmes_and_run_scripts() -> None:

@@ -1,0 +1,25 @@
+{
+  "name": "arazzo-exec",
+  "description": "Agent skills for installing and using arazzo-exec executable Arazzo workflow checks.",
+  "owner": {
+    "name": "arazzo-exec contributors"
+  },
+  "plugins": [
+    {
+      "name": "arazzo-exec-agent-kit",
+      "source": "./marketplace/plugins/arazzo-exec-agent-kit",
+      "description": "Agent skills for installing and using arazzo-exec executable Arazzo workflow checks.",
+      "author": {
+        "name": "arazzo-exec contributors"
+      },
+      "category": "Coding",
+      "tags": [
+        "arazzo",
+        "openapi",
+        "asyncapi",
+        "workflow",
+        "testing"
+      ]
+    }
+  ]
+}
