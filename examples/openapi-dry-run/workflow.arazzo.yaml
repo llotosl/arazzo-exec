@@ -1,0 +1,28 @@
+arazzo: 1.1.0
+info:
+  title: OpenAPI dry-run example
+  version: 0.1.0
+sourceDescriptions:
+  - name: billing
+    type: openapi
+    url: ./openapi.yaml
+workflows:
+  - workflowId: happyPath
+    inputs:
+      type: object
+      required: [customerId, amountCents]
+      properties:
+        customerId:
+          type: string
+        amountCents:
+          type: integer
+    steps:
+      - stepId: createInvoice
+        operationId: $sourceDescriptions.billing.createInvoice
+        requestBody:
+          contentType: application/json
+          payload:
+            customerId: $inputs.customerId
+            amountCents: $inputs.amountCents
+    outputs:
+      dryRun: $steps.createInvoice.outputs.dryRun

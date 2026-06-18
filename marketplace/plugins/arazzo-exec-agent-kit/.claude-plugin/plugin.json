@@ -1,0 +1,31 @@
+{
+  "name": "arazzo-exec-agent-kit",
+  "version": "0.3.0",
+  "description": "Agent skills for installing and using arazzo-exec executable Arazzo workflow checks without adding another SDD framework.",
+  "author": {
+    "name": "arazzo-exec contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "arazzo",
+    "openapi",
+    "asyncapi",
+    "workflow",
+    "testing",
+    "agent-skills"
+  ],
+  "skills": [
+    {
+      "name": "install-arazzo-exec",
+      "path": "skills/install-arazzo-exec/SKILL.md"
+    },
+    {
+      "name": "using-arazzo-exec",
+      "path": "skills/using-arazzo-exec/SKILL.md"
+    },
+    {
+      "name": "arazzo-exec-extensions",
+      "path": "skills/arazzo-exec-extensions/SKILL.md"
+    }
+  ]
+}

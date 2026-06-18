@@ -1,0 +1,34 @@
+arazzo: 1.1.0
+info:
+  title: AsyncAPI in-memory example
+  version: 0.1.0
+sourceDescriptions:
+  - name: events
+    type: asyncapi
+    url: ./asyncapi.yaml
+workflows:
+  - workflowId: eventFlow
+    inputs:
+      type: object
+      required: [orderId]
+      properties:
+        orderId:
+          type: string
+    steps:
+      - stepId: publishOrder
+        operationId: $sourceDescriptions.events.publishOrder
+        action: send
+        requestBody:
+          contentType: application/json
+          payload:
+            orderId: $inputs.orderId
+            status: CREATED
+      - stepId: receiveOrder
+        operationId: $sourceDescriptions.events.receiveOrder
+        action: receive
+        dependsOn: [publishOrder]
+        timeout: 1000
+        outputs:
+          orderId: $message.payload.orderId
+    outputs:
+      orderId: $steps.receiveOrder.outputs.orderId

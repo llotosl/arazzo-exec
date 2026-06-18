@@ -1,0 +1,38 @@
+asyncapi: 3.0.0
+info:
+  title: Example Events
+  version: 0.1.0
+servers:
+  local:
+    host: in-memory
+    protocol: in-memory
+channels:
+  orderCreated:
+    address: orders.created
+    messages:
+      OrderCreated:
+        $ref: '#/components/messages/OrderCreated'
+operations:
+  publishOrder:
+    action: send
+    channel:
+      $ref: '#/channels/orderCreated'
+    messages:
+      - $ref: '#/channels/orderCreated/messages/OrderCreated'
+  receiveOrder:
+    action: receive
+    channel:
+      $ref: '#/channels/orderCreated'
+    messages:
+      - $ref: '#/channels/orderCreated/messages/OrderCreated'
+components:
+  messages:
+    OrderCreated:
+      name: OrderCreated
+      payload:
+        type: object
+        properties:
+          orderId:
+            type: string
+          status:
+            type: string

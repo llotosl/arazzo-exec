@@ -1,9 +1,9 @@
 [project]
-name = "dev-spec-workspace"
+name = "arazzo-exec-workspace"
 version = "0.0.0"
-description = "Workspace for devspec and arazzo-exec"
+description = "Workspace for arazzo-exec and its agent plugin kit"
 requires-python = ">=3.11"
-dependencies = ["devspec"]
+dependencies = ["arazzo-exec"]
 
 [dependency-groups]
 dev = ["pytest>=8.0.0"]
@@ -12,11 +12,13 @@ dev = ["pytest>=8.0.0"]
 package = false
 
 [tool.uv.sources]
-devspec = { workspace = true }
 arazzo-exec = { workspace = true }
 
 [tool.uv.workspace]
 members = [
   "packages/arazzo-exec",
-  "packages/devspec",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = [".hypothesis", ".worktrees", ".venv", "dist", "docs/superpowers"]

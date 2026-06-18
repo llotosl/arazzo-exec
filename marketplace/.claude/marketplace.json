@@ -1,0 +1,14 @@
+{
+  "name": "arazzo-exec-agent-kit-dev",
+  "description": "Development marketplace for the arazzo-exec agent skill kit",
+  "owner": {"name": "arazzo-exec contributors"},
+  "plugins": [
+    {
+      "name": "arazzo-exec-agent-kit",
+      "description": "Agent skills for installing and using arazzo-exec executable Arazzo workflow checks.",
+      "version": "0.3.0",
+      "source": "../plugins/arazzo-exec-agent-kit",
+      "author": {"name": "arazzo-exec contributors"}
+    }
+  ]
+}

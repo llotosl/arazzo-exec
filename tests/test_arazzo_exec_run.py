@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-from arazzo_exec.executor import run_arazzo
+from arazzo_exec import run_arazzo
 
 
 def test_extension_only_workflow_does_not_require_base_url(tmp_path: Path) -> None:
@@ -13,8 +13,6 @@ def test_extension_only_workflow_does_not_require_base_url(tmp_path: Path) -> No
     workflow_dir.mkdir()
     inputs_dir.mkdir()
     arazzo_path = workflow_dir / "feature.arazzo.yaml"
-    input_path = inputs_dir / "happy-path.yaml"
-    input_path.write_text("{}\n", encoding="utf-8")
     arazzo_path.write_text(
         yaml.safe_dump(
             {
@@ -43,4 +41,6 @@ def test_extension_only_workflow_does_not_require_base_url(tmp_path: Path) -> No
         encoding="utf-8",
     )
 
-    run_arazzo(arazzo_path, workflow_id="jobOnly", input_path=input_path)
+    result = run_arazzo(arazzo_path, workflow_id="jobOnly")
+
+    assert result.success

@@ -1,0 +1,29 @@
+arazzo: 1.1.0
+info:
+  title: Operation resolver example
+  version: 0.1.0
+sourceDescriptions:
+  - name: users
+    type: graphql
+    url: ./schema.graphql
+workflows:
+  - workflowId: graphqlFlow
+    inputs:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          type: string
+    steps:
+      - stepId: getUser
+        operationId: $sourceDescriptions.users.GetUser
+        x-ae-operationResolver:
+          name: company.graphql.schema
+        x-ae-executor:
+          name: company.graphql.mock
+        x-company-graphql:
+          variables:
+            id: $inputs.userId
+    outputs:
+      email: $steps.getUser.outputs.email
+      operation: $steps.getUser.outputs.operation

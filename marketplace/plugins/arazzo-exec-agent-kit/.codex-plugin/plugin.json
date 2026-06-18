@@ -1,0 +1,34 @@
+{
+  "name": "arazzo-exec-agent-kit",
+  "version": "0.3.0",
+  "description": "Skills for using arazzo-exec as an executable workflow verification tool from any existing SDD process.",
+  "author": {
+    "name": "arazzo-exec contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "arazzo",
+    "openapi",
+    "asyncapi",
+    "workflow",
+    "testing",
+    "extensions"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "arazzo-exec Agent Kit",
+    "shortDescription": "Executable Arazzo workflow checks for existing SDD workflows",
+    "longDescription": "Use arazzo-exec to validate, inspect, env-check, and run Arazzo workflows with OpenAPI, AsyncAPI, custom extensions, operation resolvers, typed events, and runtime security controls. This kit intentionally does not provide brainstorming or planning workflows.",
+    "developerName": "arazzo-exec contributors",
+    "category": "Coding",
+    "capabilities": [
+      "Read",
+      "Write",
+      "Interactive"
+    ],
+    "defaultPrompt": [
+      "Install arazzo-exec workflow checks in this repository.",
+      "Validate and run the Arazzo workflow for this feature."
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+[project]
+name = "company-graphql-ext-example"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["arazzo-exec"]
+
+[tool.uv.sources]
+arazzo-exec = { path = "../../packages/arazzo-exec", editable = true }
+
+[project.entry-points."arazzo_exec.extensions"]
+company-graphql = "company_graphql_ext:GraphQLExtension"

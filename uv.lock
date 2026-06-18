@@ -5,8 +5,16 @@ requires-python = ">=3.11"
 [manifest]
 members = [
     "arazzo-exec",
-    "dev-spec-workspace",
-    "devspec",
+    "arazzo-exec-workspace",
+]
+
+[[package]]
+name = "adaptix"
+version = "3.0.0b12"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/5d/82/aa17eb2968cf7c78caf4915ca62397214f196dc1bef07e4d81bfb4c4abc5/adaptix-3.0.0b12.tar.gz", hash = "sha256:906053a39ff509f0aa4ca9faa07dffa205bd90fa41d9774cd849d3454565b0ea", size = 128634, upload-time = "2026-04-04T17:31:01.084Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/11/66/abcca849b17e4a3adf5116e58c51471f37264a190cee2c67f1ba57782a7f/adaptix-3.0.0b12-py3-none-any.whl", hash = "sha256:8156f0549b96fcd193d13efca7bfbda39b3d6389085556d930e204c09f9ae6ed", size = 188651, upload-time = "2026-04-04T17:30:59.17Z" },
 ]
 
 [[package]]
@@ -35,7 +43,9 @@ dependencies = [
 
 [package.optional-dependencies]
 all = [
+    { name = "adaptix" },
     { name = "confluent-kafka" },
+    { name = "dishka" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pymysql" },
     { name = "schemathesis" },
@@ -49,12 +59,21 @@ db = [
     { name = "psycopg", extra = ["binary"] },
     { name = "pymysql" },
 ]
+di = [
+    { name = "dishka" },
+]
 extensions = [
     { name = "confluent-kafka" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pymysql" },
     { name = "temporalio" },
     { name = "testcontainers" },
+]
+kafka = [
+    { name = "confluent-kafka" },
+]
+mapping = [
+    { name = "adaptix" },
 ]
 redpanda = [
     { name = "confluent-kafka" },
@@ -68,9 +87,14 @@ temporal = [
 
 [package.metadata]
 requires-dist = [
+    { name = "adaptix", marker = "extra == 'all'", specifier = ">=3.0.0b12,<4.0.0" },
+    { name = "adaptix", marker = "extra == 'mapping'", specifier = ">=3.0.0b12,<4.0.0" },
     { name = "confluent-kafka", marker = "extra == 'all'", specifier = ">=2.5.0" },
     { name = "confluent-kafka", marker = "extra == 'extensions'", specifier = ">=2.5.0" },
+    { name = "confluent-kafka", marker = "extra == 'kafka'", specifier = ">=2.5.0" },
     { name = "confluent-kafka", marker = "extra == 'redpanda'", specifier = ">=2.5.0" },
+    { name = "dishka", marker = "extra == 'all'", specifier = ">=1.10.0,<2.0.0" },
+    { name = "dishka", marker = "extra == 'di'", specifier = ">=1.10.0,<2.0.0" },
     { name = "httpx", specifier = ">=0.27.0" },
     { name = "jsonpath-ng", specifier = ">=1.6.1" },
     { name = "jsonschema", specifier = ">=4.22.0" },
@@ -90,7 +114,26 @@ requires-dist = [
     { name = "testcontainers", marker = "extra == 'containers'", specifier = ">=4.7.0" },
     { name = "testcontainers", marker = "extra == 'extensions'", specifier = ">=4.7.0" },
 ]
-provides-extras = ["schemathesis", "redpanda", "temporal", "db", "containers", "extensions", "all"]
+provides-extras = ["core", "cli", "mapping", "di", "kafka", "schemathesis", "redpanda", "temporal", "db", "containers", "extensions", "all"]
+
+[[package]]
+name = "arazzo-exec-workspace"
+version = "0.0.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "arazzo-exec" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "arazzo-exec", editable = "packages/arazzo-exec" }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.0.0" }]
 
 [[package]]
 name = "attrs"
@@ -249,37 +292,12 @@ wheels = [
 ]
 
 [[package]]
-name = "dev-spec-workspace"
-version = "0.0.0"
-source = { virtual = "." }
-dependencies = [
-    { name = "devspec" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "pytest" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "devspec", editable = "packages/devspec" }]
-
-[package.metadata.requires-dev]
-dev = [{ name = "pytest", specifier = ">=8.0.0" }]
-
-[[package]]
-name = "devspec"
-version = "0.2.3"
-source = { editable = "packages/devspec" }
-dependencies = [
-    { name = "arazzo-exec", extra = ["all"] },
-    { name = "pyyaml" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "arazzo-exec", extras = ["all"], editable = "packages/arazzo-exec" },
-    { name = "pyyaml", specifier = ">=6.0.2" },
+name = "dishka"
+version = "1.10.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/97/da/b75b5fe665d16725e1d46e291c8dd4b0ed1731c7964f41087fda92f03d40/dishka-1.10.1.tar.gz", hash = "sha256:51fb624b9acc948b90f57128460061d1f3a1780121fe1c7d14c565e8bbff2083", size = 282008, upload-time = "2026-04-25T12:07:57.587Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2c/08/dd3259a319ba45c48d975caf237c830c7873a203288cb4ab186cc5bef585/dishka-1.10.1-py3-none-any.whl", hash = "sha256:84f40c1115eb391ce3fb558fd7946c5bcaf6361c35b77b7a185b7697a5720ec7", size = 120062, upload-time = "2026-04-25T12:07:59.153Z" },
 ]
 
 [[package]]

@@ -1,0 +1,34 @@
+openapi: 3.1.0
+info:
+  title: Example Billing API
+  version: 0.1.0
+servers:
+  - url: https://api.example.invalid
+paths:
+  /invoices:
+    post:
+      operationId: createInvoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customerId, amountCents]
+              properties:
+                customerId:
+                  type: string
+                amountCents:
+                  type: integer
+      responses:
+        '201':
+          description: Invoice created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string

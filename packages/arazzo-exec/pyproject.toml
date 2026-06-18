@@ -2,10 +2,34 @@
 name = "arazzo-exec"
 version = "0.1.0"
 description = "Standalone Arazzo workflow execution SDK and CLI"
-readme = {text = "Standalone Arazzo workflow execution SDK and CLI.", content-type = "text/markdown"}
+readme = "README.md"
 requires-python = ">=3.11"
-license = {text = "MIT"}
-authors = [{name = "devspec contributors"}]
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{name = "Arazzo Exec contributors"}]
+maintainers = [{name = "Arazzo Exec maintainers"}]
+keywords = [
+  "arazzo",
+  "openapi",
+  "asyncapi",
+  "workflow",
+  "testing",
+  "temporal",
+  "kafka",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Framework :: AsyncIO",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Software Development :: Testing",
+  "Typing :: Typed",
+]
 dependencies = [
   "PyYAML>=6.0.2",
   "httpx>=0.27.0",
@@ -14,6 +38,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+core = []
+cli = []
+mapping = ["adaptix>=3.0.0b12,<4.0.0"]
+di = ["dishka>=1.10.0,<2.0.0"]
+kafka = ["confluent-kafka>=2.5.0"]
 schemathesis = ["schemathesis>=4.0.0"]
 redpanda = ["confluent-kafka>=2.5.0"]
 temporal = ["temporalio>=1.8.0"]
@@ -30,6 +59,8 @@ extensions = [
   "pymysql>=1.1.0",
 ]
 all = [
+  "adaptix>=3.0.0b12,<4.0.0",
+  "dishka>=1.10.0,<2.0.0",
   "schemathesis>=4.0.0",
   "confluent-kafka>=2.5.0",
   "temporalio>=1.8.0",
@@ -41,6 +72,12 @@ all = [
 [project.scripts]
 arazzo-exec = "arazzo_exec.cli:main"
 
+[project.urls]
+Homepage = "https://github.com/llotosl/arazzo-exec"
+Repository = "https://github.com/llotosl/arazzo-exec"
+Issues = "https://github.com/llotosl/arazzo-exec/issues"
+Documentation = "https://github.com/llotosl/arazzo-exec/tree/main/packages/arazzo-exec/docs"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -49,4 +86,4 @@ build-backend = "hatchling.build"
 packages = ["src/arazzo_exec"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/arazzo_exec", "pyproject.toml"]
+include = ["src/arazzo_exec", "pyproject.toml", "README.md", "ARCHITECTURE.md", "docs"]
